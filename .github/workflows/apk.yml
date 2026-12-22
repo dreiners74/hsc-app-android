@@ -4,6 +4,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   bauen:
     runs-on: ubuntu-latest
@@ -24,3 +27,15 @@ jobs:
         with:
           name: HSC-App-apk
           path: HSC-App.apk
+      - name: APK im Zweig „apk“ ablegen (für die Auslieferung über die Website)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p /tmp/apk && cp HSC-App.apk /tmp/apk/
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout --orphan apk
+          git rm -rfq .
+          cp /tmp/apk/HSC-App.apk .
+          git add HSC-App.apk
+          git commit -qm "APK ${GITHUB_SHA::7}"
+          git push -f origin apk
